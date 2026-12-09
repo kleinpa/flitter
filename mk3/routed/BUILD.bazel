@@ -1,5 +1,8 @@
-load("@com_github_kleinpa_kicadbazel//tools:defs.bzl", "kicad_bom", "kicad_gerbers")
-load("@bazel_tools//tools/build_defs/pkg:pkg.bzl", "pkg_tar")
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@rules_kicad//tools:defs.bzl", "kicad_bom", "kicad_gerbers", "kicad_render")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+
+package(default_visibility = ["//visibility:public"])
 
 kicad_gerbers(
     name = "mk3s_gerbers",
@@ -20,7 +23,8 @@ kicad_bom(
 
 kicad_bom(
     name = "mk3s_cpl",
-    src = "board.kicad_pcb",
+    src = "mk3s.kicad_pcb",
+    component_file = "lcsc_part_numbers.csv",
     fields = [
         "Designator",
         "Mid X",
@@ -30,12 +34,21 @@ kicad_bom(
     ],
 )
 
+kicad_render(
+    name = "mk3s_render",
+    src = "mk3s.kicad_pcb",
+    height = 700,
+    quality = "basic",
+    width = 1200,
+)
+
 pkg_tar(
     name = "mk3s",
     srcs = [
-        "mk3s_bom",
-        "mk3s_cpl",
-        "mk3s_gerbers",
+        ":mk3s_bom",
+        ":mk3s_cpl",
+        ":mk3s_gerbers",
+        ":mk3s_render",
     ],
 )
 
@@ -59,6 +72,7 @@ kicad_bom(
 kicad_bom(
     name = "mk3a_cpl",
     src = "mk3a.kicad_pcb",
+    component_file = "lcsc_part_numbers.csv",
     fields = [
         "Designator",
         "Mid X",
@@ -71,8 +85,26 @@ kicad_bom(
 pkg_tar(
     name = "mk3a",
     srcs = [
-        "mk3a_bom",
-        "mk3a_cpl",
-        "mk3a_gerbers",
+        ":mk3a_bom",
+        ":mk3a_cpl",
+        ":mk3a_gerbers",
+    ],
+)
+
+pkg_tar(
+    name = "mk3",
+    srcs = [
+        ":mk3a",
+        ":mk3s",
+    ],
+)
+
+build_test(
+    name = "flitter_build_test",
+    targets = [
+        ":mk3",
+        "//mk2:archive",
+        "//mk2:mk2_routed",
+        "//mk3:archive",
     ],
 )

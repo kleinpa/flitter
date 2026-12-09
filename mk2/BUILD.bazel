@@ -1,8 +1,10 @@
+load("@flitter_pip//:requirements.bzl", "requirement")
+load("@keyboard_toolbox//kbtb:defs.bzl", "build_keyboard")
+load("@rules_kicad//tools:defs.bzl", "kicad_gerbers")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_python//python:defs.bzl", "py_binary")
-load("@my_deps//:requirements.bzl", "requirement")
-load("@com_github_kleinpa_keyboardtoolbox//kbtb:defs.bzl", "build_keyboard")
-load("@com_github_kleinpa_kicadbazel//tools:defs.bzl", "kicad_gerbers")
-load("@bazel_tools//tools/build_defs/pkg:pkg.bzl", "pkg_tar")
+
+package(default_visibility = ["//visibility:public"])
 
 py_binary(
     name = "layout",
@@ -10,21 +12,21 @@ py_binary(
         "layout.py",
     ],
     deps = [
+        "@keyboard_toolbox//kbtb:keyboard_lib",
         requirement("absl-py"),
-        "@com_github_kleinpa_keyboardtoolbox//kbtb:keyboard_lib",
     ],
 )
 
 genrule(
-    name = "layout_pb",
-    outs = ["layout.pb"],
+    name = "layout_spec",
+    outs = ["layout.spec.json"],
     cmd = "./$(location :layout) --output=\"$@\"",
-    exec_tools = [":layout"],
+    tools = [":layout"],
 )
 
 build_keyboard(
     name = "mk2",
-    src = ":layout_pb",
+    src = ":layout_spec",
 )
 
 pkg_tar(
@@ -33,6 +35,8 @@ pkg_tar(
         "mk2.kicad_pcb",
         "mk2.svg",
         "mk2-info.json",
+        "mk2_case.step",
+        "mk2_case.stl",
         "mk2_plate_bottom.dxf",
         "mk2_plate_bottom.kicad_pcb",
         "mk2_plate_top.dxf",
@@ -43,5 +47,4 @@ pkg_tar(
 kicad_gerbers(
     name = "mk2_routed",
     src = "board_routed.kicad_pcb",
-    visibility = ["//visibility:public"],
 )

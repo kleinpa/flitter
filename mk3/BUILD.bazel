@@ -1,7 +1,10 @@
+load("@flitter_pip//:requirements.bzl", "requirement")
+load("@keyboard_toolbox//kbtb:defs.bzl", "build_keyboard")
+load("@rules_kicad//tools:defs.bzl", "kicad_drc_test")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_python//python:defs.bzl", "py_binary")
-load("@my_deps//:requirements.bzl", "requirement")
-load("@com_github_kleinpa_keyboardtoolbox//kbtb:defs.bzl", "build_keyboard")
-load("@bazel_tools//tools/build_defs/pkg:pkg.bzl", "pkg_tar")
+
+package(default_visibility = ["//visibility:public"])
 
 py_binary(
     name = "layout",
@@ -9,38 +12,65 @@ py_binary(
         "layout.py",
     ],
     deps = [
+        "@keyboard_toolbox//kbtb:keyboard_lib",
         requirement("absl-py"),
-        "@com_github_kleinpa_keyboardtoolbox//kbtb:keyboard_lib",
     ],
 )
 
 genrule(
-    name = "layout_stm32f072_pb",
-    outs = ["layout.pb"],
+    name = "layout_stm32f072_spec",
+    outs = ["layout_stm32f072.spec.json"],
     cmd = "./$(location :layout) --variant stm32f072 --output=\"$@\"",
-    exec_tools = [":layout"],
+    tools = [":layout"],
 )
 
 build_keyboard(
     name = "mk3",
-    src = ":layout_stm32f072_pb",
+    src = ":layout_stm32f072_spec",
 )
 
 build_keyboard(
     name = "mk3_stm32f072",
-    src = ":layout_stm32f072_pb",
+    src = ":layout_stm32f072_spec",
 )
 
 genrule(
-    name = "layout_atmega32u4_pb",
-    outs = ["layout_atmega32u4.pb"],
+    name = "layout_atmega32u4_spec",
+    outs = ["layout_atmega32u4.spec.json"],
     cmd = "./$(location :layout) --variant atmega32u4 --output=\"$@\"",
-    exec_tools = [":layout"],
+    tools = [":layout"],
 )
 
 build_keyboard(
     name = "mk3_atmega32u4",
-    src = ":layout_atmega32u4_pb",
+    src = ":layout_atmega32u4_spec",
+)
+
+genrule(
+    name = "layout_rp2040_spec",
+    outs = ["layout_rp2040.spec.json"],
+    cmd = "./$(location :layout) --variant rp2040 --output=\"$@\"",
+    tools = [":layout"],
+)
+
+build_keyboard(
+    name = "mk3_rp2040",
+    src = ":layout_rp2040_spec",
+)
+
+kicad_drc_test(
+    name = "mk3_rp2040_drc_test",
+    allow_unconnected = True,
+    ignore_types = [
+        "clearance",
+        "courtyards_overlap",
+        "npth_inside_courtyard",
+        "pth_inside_courtyard",
+        "silk_over_copper",
+        "silk_overlap",
+        "solder_mask_bridge",
+    ],
+    src = ":mk3_rp2040.kicad_pcb",
 )
 
 pkg_tar(
@@ -49,8 +79,13 @@ pkg_tar(
         "mk3.svg",
         "mk3_atmega32u4.kicad_pcb",
         "mk3_atmega32u4-info.json",
+        "mk3_case.step",
+        "mk3_case.stl",
         "mk3_plate_bottom.dxf",
         "mk3_plate_top.dxf",
+        "mk3_rp2040.kicad_pcb",
+        "mk3_rp2040-info.json",
         "mk3_stm32f072.kicad_pcb",
+        "mk3_stm32f072-info.json",
     ],
 )
