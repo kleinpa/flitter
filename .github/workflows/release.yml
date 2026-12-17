@@ -1,0 +1,72 @@
+name: mk4 release
+run-name: mk4 r${{ github.run_number }}
+
+# Builds and publishes the mk4 files to order (the board assembled by JLCPCB, and the plates
+# cut by SendCutSend) and the QMK config for its firmware.
+# Each run is the next revision, from the workflow's own run counter (which belongs to this
+# file's name: renaming the file starts it again).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: flitter
+    steps:
+      - name: Install KiCad
+        working-directory: .
+        run: |
+          sudo add-apt-repository ppa:kicad/kicad-10.0-releases -y
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad
+      - uses: actions/checkout@v4
+        with:
+          path: flitter
+      - uses: actions/checkout@v4  # MODULE.bazel expects both alongside
+        with:
+          repository: kleinpa/rules_kicad
+          path: rules_kicad
+      - uses: actions/checkout@v4
+        with:
+          repository: kleinpa/keyboard-toolbox
+          path: keyboard-toolbox
+      - name: Check the board
+        run: bazel test //mk4:mk4_drc_test
+      - name: Build the files
+        run: |
+          bazel build //mk4:mk4_gerbers //mk4:mk4_bom //mk4:mk4_cpl \
+            //mk4:mk4_plate_top.dxf //mk4:mk4_plate_bottom.dxf //mk4:mk4-info.json
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: mk4 r${{ github.run_number }}
+        run: |
+          tag=$(tr -cs 'A-Za-z0-9._\n-' _ <<< "$TITLE")  # safe in a tag and in filenames
+          mkdir "$RUNNER_TEMP/files"
+          for part in gerbers.zip bom.csv cpl.csv plate_top.dxf plate_bottom.dxf; do
+            cp "bazel-bin/mk4/mk4_$part" "$RUNNER_TEMP/files/${tag}_$part"
+          done
+          cp bazel-bin/mk4/mk4-info.json "$RUNNER_TEMP/files/${tag}_qmk_info.json"
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          For JLCPCB: upload the gerbers, then the BOM and CPL, and assemble the bottom side.
+
+          For SendCutSend: the plate DXFs are in mm, one part each. Choc v1 switches clip into a
+          top plate about 1.2 mm thick, such as 0.048" 304 stainless.
+
+          For firmware: qmk_info.json is the board's QMK info.json (matrix pins and layout).
+
+          Built from:
+          - kleinpa/flitter@$(git rev-parse HEAD)
+          - kleinpa/keyboard-toolbox@$(git -C ../keyboard-toolbox rev-parse HEAD)
+          - kleinpa/rules_kicad@$(git -C ../rules_kicad rev-parse HEAD)
+          NOTES
+          gh release create "$tag" \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP"/files/*
