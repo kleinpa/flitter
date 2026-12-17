@@ -1,0 +1,80 @@
+load("@keyboard_toolbox//kbtb:defs.bzl", "keyboard", "keyboard_layout")
+load("@rules_kicad//tools:defs.bzl", "kicad_bom", "kicad_drc_test", "kicad_fill_zones", "kicad_gerbers")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+
+package(default_visibility = ["//visibility:public"])
+
+keyboard_layout(
+    name = "layout",
+    deps = ["@keyboard_toolbox//kbtb/mk4_router"],
+)
+
+# RP2040 only
+keyboard(
+    name = "mk4",
+    layout = ":layout",
+)
+
+# The generated board with its ground pour filled: what to open, check and fabricate.
+kicad_fill_zones(
+    name = "mk4_filled",
+    src = ":mk4.kicad_pcb",
+)
+
+kicad_drc_test(
+    name = "mk4_drc_test",
+    src = ":mk4_filled",
+)
+
+# JLC PCBA: gerbers, BOM and pick-and-place from the filled board. Each footprint
+# carries its LCSC number (and any JLCPCB placement offsets) as properties; parts JLC
+# does not fit (switches, the BOOTSEL jumper) are excluded from the BOM.
+kicad_gerbers(
+    name = "mk4_gerbers",
+    src = ":mk4_filled",
+)
+
+kicad_bom(
+    name = "mk4_bom",
+    src = ":mk4_filled",
+    fields = [
+        "Comment",
+        "Designator",
+        "Footprint",
+        "LCSC Part #",
+    ],
+)
+
+kicad_bom(
+    name = "mk4_cpl",
+    src = ":mk4_filled",
+    fields = [
+        "Designator",
+        "Mid X",
+        "Mid Y",
+        "Rotation",
+        "Layer",
+    ],
+)
+
+pkg_tar(
+    name = "mk4_pcba",
+    srcs = [
+        ":mk4_bom",
+        ":mk4_cpl",
+        ":mk4_gerbers",
+    ],
+)
+
+pkg_tar(
+    name = "archive",
+    srcs = [
+        "mk4.svg",
+        "mk4-info.json",
+        "mk4_case.step",
+        "mk4_case.stl",
+        ":mk4_filled",
+        "mk4_plate_bottom.dxf",
+        "mk4_plate_top.dxf",
+    ],
+)
