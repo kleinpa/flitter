@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load("@keyboard_toolbox//kbtb:defs.bzl", "keyboard", "keyboard_layout")
 load("@rules_kicad//tools:defs.bzl", "kicad_bom", "kicad_drc_test", "kicad_fill_zones", "kicad_gerbers")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
@@ -9,10 +10,19 @@ keyboard_layout(
     deps = ["@keyboard_toolbox//kbtb/mk4_router"],
 )
 
+# The revision printed on the board: the release workflow sets it, as --//mk4:revision=r7.
+string_flag(
+    name = "revision",
+    build_setting_default = "dev",
+    make_variable = "REVISION",
+)
+
 # RP2040 only
 keyboard(
     name = "mk4",
+    args = ["--revision=$(REVISION)"],
     layout = ":layout",
+    toolchains = [":revision"],
 )
 
 # The generated board with its ground pour filled: what to open, check and fabricate.
@@ -24,6 +34,8 @@ kicad_fill_zones(
 kicad_drc_test(
     name = "mk4_drc_test",
     src = ":mk4_filled",
+    # Standoffs sit between switches, partly under their bodies: nothing stands proud there.
+    ignore_types = ["pth_inside_courtyard"],
 )
 
 # JLC PCBA: gerbers, BOM and pick-and-place from the filled board. Each footprint
