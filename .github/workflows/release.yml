@@ -25,7 +25,7 @@ jobs:
         run: |
           sudo add-apt-repository ppa:kicad/kicad-10.0-releases -y
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends kicad
+          sudo apt-get install -y --no-install-recommends kicad librsvg2-bin
       - uses: actions/checkout@v4
         with:
           path: flitter
@@ -45,7 +45,7 @@ jobs:
         run: |
           bazel build "$REVISION" //mk4:mk4_gerbers //mk4:mk4_bom //mk4:mk4_cpl \
             //mk4:mk4_plate_top.dxf //mk4:mk4_plate_bottom.dxf \
-            //mk4:mk4_plate_top_gerbers //mk4:mk4_plate_bottom_gerbers //mk4:mk4-info.json
+            //mk4:mk4_plate_top_gerbers //mk4:mk4_plate_bottom_gerbers //mk4:mk4.svg //mk4:mk4-info.json
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,7 +58,13 @@ jobs:
             cp "bazel-bin/mk4/mk4_$part" "$RUNNER_TEMP/files/${tag}_$part"
           done
           cp bazel-bin/mk4/mk4-info.json "$RUNNER_TEMP/files/${tag}_qmk_info.json"
+          # The layout, for the notes: as a bitmap, since GitHub serves assets as octet-stream,
+          # which browsers show as an image only if it is one. Transparent around the board,
+          # for light or dark pages.
+          rsvg-convert -w 1600 -o "$RUNNER_TEMP/files/${tag}_layout.png" bazel-bin/mk4/mk4.svg
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          <img src="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/${tag}_layout.png" alt="The mk4 layout" width="480">
+
           For JLCPCB: upload ${tag}_gerbers.zip, then the BOM and CPL, and assemble the bottom side.
 
           The plates can be cut steel or bare PCBs, in any mix.
