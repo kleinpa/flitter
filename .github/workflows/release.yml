@@ -14,6 +14,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
+    env:
+      REVISION: --//mk4:revision=r${{ github.run_number }}  # printed on the board
     defaults:
       run:
         working-directory: flitter
@@ -36,10 +38,10 @@ jobs:
           repository: kleinpa/keyboard-toolbox
           path: keyboard-toolbox
       - name: Check the board
-        run: bazel test //mk4:mk4_drc_test
+        run: bazel test "$REVISION" //mk4:mk4_drc_test
       - name: Build the files
         run: |
-          bazel build //mk4:mk4_gerbers //mk4:mk4_bom //mk4:mk4_cpl \
+          bazel build "$REVISION" //mk4:mk4_gerbers //mk4:mk4_bom //mk4:mk4_cpl \
             //mk4:mk4_plate_top.dxf //mk4:mk4_plate_bottom.dxf //mk4:mk4-info.json
       - name: Publish the release
         env:
@@ -57,6 +59,9 @@ jobs:
 
           For SendCutSend: the plate DXFs are in mm, one part each. Choc v1 switches clip into a
           top plate about 1.2 mm thick, such as 0.048" 304 stainless.
+
+          To assemble: the bottom plate screws onto the 4 mm standoffs JLCPCB solders beneath the
+          board, with eight M2 screws, 4 or 5 mm long. Tighten them only until snug.
 
           For firmware: qmk_info.json is the board's QMK info.json (matrix pins and layout).
 

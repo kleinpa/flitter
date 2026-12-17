@@ -31,13 +31,14 @@ from kbtb.outline import generate_outline_tight
 FLAGS = flags.FLAGS
 flags.DEFINE_string("output", None, "Output path.")
 flags.DEFINE_enum("format", "json", ["json", "bin", "text"], "Spec output format.")
+flags.DEFINE_string("revision", "dev", "Board revision, printed on the silkscreen.")
 
 SWITCH = Keyboard.SWITCH_KAILH_PG1350
 SPLIT_ANGLE = 45.0        # degrees between the halves (mk3: 51)
 HALF_GAP = 20.0           # mm between the halves at their closest point
 
 # The left half's mounting holes, as (key, right, up) in mm from a key along its own axes.
-# All sit outside the key grid, with room for M2 hardware beside the switches.
+# All sit outside the key grid. JLCPCB solders a standoff at each, beneath the board.
 MOUNTING_HOLES = (
     (2, -12.6, 1.4),  # left of the tallest column's top key
     (4, 3.7, 12.4),  # above the fifth column
@@ -51,13 +52,14 @@ def point_from_key(key, dx, dy):
     return key.pose.x + dx * cos(r) - dy * sin(r), key.pose.y + dx * sin(r) + dy * cos(r)
 
 
-def layout():
+def layout(revision):
     kb = Keyboard(
         name="flitter-mk4",
         controller=Keyboard.CONTROLLER_RP2040,
         switch=SWITCH,
+        mounting_hardware=Keyboard.MOUNTING_SMT_STANDOFF_M2_4MM,
         hole_diameter=2.4,
-        info_text="flitter-mk4\npeterklein.dev",
+        info_text=f"flitter-mk4 {revision}\npeterklein.dev",
     )
 
     pitch, pitch_y = switch_unit(SWITCH)
@@ -127,7 +129,6 @@ def layout():
     # Routing, in order: the USB connector's block to the controller's; column ribbons
     # beneath each half's bottom main row; the matrix trunks; then every matrix line on
     # into its controller pin.
-    kb.routing.hole_clearance = 1.4  # traces stay out from under a 5 mm washer
     kb.routing.passes.add().connect.nets[:] = USB_NETS
 
     # The ribbons run outer -> inner, ending just past the innermost column; pin
@@ -169,7 +170,7 @@ def layout():
 
 def main(argv):
     del argv
-    save_keyboard(layout(), FLAGS.output, FLAGS.format)
+    save_keyboard(layout(FLAGS.revision), FLAGS.output, FLAGS.format)
 
 
 if __name__ == "__main__":
