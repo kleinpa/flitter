@@ -19,7 +19,7 @@ flags.DEFINE_string("output", None, "Output path.")
 flags.DEFINE_enum(
     "variant",
     "atmega32u4",
-    ["atmega32u4", "stm32f072", "atmega328p", "rp2040"],
+    ["atmega32u4", "rp2040"],
     "Board variant",
 )
 flags.DEFINE_enum("format", "json", ["json", "bin", "text"], "Spec output format.")
@@ -28,8 +28,6 @@ flags.DEFINE_enum("format", "json", ["json", "bin", "text"], "Spec output format
 def layout():
     variant_configs = {
         "atmega32u4": (Keyboard.CONTROLLER_ATMEGA32U4, "flitter-mk3a"),
-        "stm32f072": (Keyboard.CONTROLLER_STM32F072, "flitter-mk3s"),
-        "atmega328p": (Keyboard.CONTROLLER_ATMEGA328, "flitter-mk3p"),
         "rp2040": (Keyboard.CONTROLLER_RP2040, "flitter-mk3r"),
     }
     controller, label = variant_configs[FLAGS.variant]
@@ -108,6 +106,8 @@ def layout():
             offset=-4,
         )
     )
+
+    kb.routing.SetInParent()  # no passes: routed by hand
 
     kb.qmk.layout = "split_3x6_3"
     kb.qmk.layout_sequence[:] = list(range(42))

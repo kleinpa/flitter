@@ -85,6 +85,8 @@ def layout():
         )
     )
 
+    kb.routing.SetInParent()  # no passes: routed by hand
+
     kb.qmk.layout = "split_3x6_3"
     kb.qmk.layout_sequence[:] = list(range(42))
 

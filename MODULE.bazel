@@ -21,11 +21,3 @@ python.toolchain(
     is_default = True,
     python_version = "3.12",
 )
-
-pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
-pip.parse(
-    hub_name = "flitter_pip",
-    python_version = "3.12",
-    requirements_lock = "//:requirements_lock.txt",
-)
-use_repo(pip, "flitter_pip")

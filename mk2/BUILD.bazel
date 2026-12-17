@@ -1,32 +1,14 @@
-load("@flitter_pip//:requirements.bzl", "requirement")
-load("@keyboard_toolbox//kbtb:defs.bzl", "build_keyboard")
+load("@keyboard_toolbox//kbtb:defs.bzl", "keyboard", "keyboard_layout")
 load("@rules_kicad//tools:defs.bzl", "kicad_gerbers")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
-load("@rules_python//python:defs.bzl", "py_binary")
 
 package(default_visibility = ["//visibility:public"])
 
-py_binary(
-    name = "layout",
-    srcs = [
-        "layout.py",
-    ],
-    deps = [
-        "@keyboard_toolbox//kbtb:keyboard_lib",
-        requirement("absl-py"),
-    ],
-)
+keyboard_layout(name = "layout")
 
-genrule(
-    name = "layout_spec",
-    outs = ["layout.spec.json"],
-    cmd = "./$(location :layout) --output=\"$@\"",
-    tools = [":layout"],
-)
-
-build_keyboard(
+keyboard(
     name = "mk2",
-    src = ":layout_spec",
+    layout = ":layout",
 )
 
 pkg_tar(

@@ -1,61 +1,21 @@
-load("@flitter_pip//:requirements.bzl", "requirement")
-load("@keyboard_toolbox//kbtb:defs.bzl", "build_keyboard")
+load("@keyboard_toolbox//kbtb:defs.bzl", "keyboard", "keyboard_layout")
 load("@rules_kicad//tools:defs.bzl", "kicad_drc_test")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
-load("@rules_python//python:defs.bzl", "py_binary")
 
 package(default_visibility = ["//visibility:public"])
 
-py_binary(
-    name = "layout",
-    srcs = [
-        "layout.py",
-    ],
-    deps = [
-        "@keyboard_toolbox//kbtb:keyboard_lib",
-        requirement("absl-py"),
-    ],
-)
+keyboard_layout(name = "layout")
 
-genrule(
-    name = "layout_stm32f072_spec",
-    outs = ["layout_stm32f072.spec.json"],
-    cmd = "./$(location :layout) --variant stm32f072 --output=\"$@\"",
-    tools = [":layout"],
-)
-
-build_keyboard(
-    name = "mk3",
-    src = ":layout_stm32f072_spec",
-)
-
-build_keyboard(
-    name = "mk3_stm32f072",
-    src = ":layout_stm32f072_spec",
-)
-
-genrule(
-    name = "layout_atmega32u4_spec",
-    outs = ["layout_atmega32u4.spec.json"],
-    cmd = "./$(location :layout) --variant atmega32u4 --output=\"$@\"",
-    tools = [":layout"],
-)
-
-build_keyboard(
+keyboard(
     name = "mk3_atmega32u4",
-    src = ":layout_atmega32u4_spec",
+    args = ["--variant=atmega32u4"],
+    layout = ":layout",
 )
 
-genrule(
-    name = "layout_rp2040_spec",
-    outs = ["layout_rp2040.spec.json"],
-    cmd = "./$(location :layout) --variant rp2040 --output=\"$@\"",
-    tools = [":layout"],
-)
-
-build_keyboard(
+keyboard(
     name = "mk3_rp2040",
-    src = ":layout_rp2040_spec",
+    args = ["--variant=rp2040"],
+    layout = ":layout",
 )
 
 kicad_drc_test(
@@ -76,16 +36,14 @@ kicad_drc_test(
 pkg_tar(
     name = "archive",
     srcs = [
-        "mk3.svg",
         "mk3_atmega32u4.kicad_pcb",
+        "mk3_atmega32u4.svg",
         "mk3_atmega32u4-info.json",
-        "mk3_case.step",
-        "mk3_case.stl",
-        "mk3_plate_bottom.dxf",
-        "mk3_plate_top.dxf",
+        "mk3_atmega32u4_case.step",
+        "mk3_atmega32u4_case.stl",
+        "mk3_atmega32u4_plate_bottom.dxf",
+        "mk3_atmega32u4_plate_top.dxf",
         "mk3_rp2040.kicad_pcb",
         "mk3_rp2040-info.json",
-        "mk3_stm32f072.kicad_pcb",
-        "mk3_stm32f072-info.json",
     ],
 )
