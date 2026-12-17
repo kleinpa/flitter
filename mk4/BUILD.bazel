@@ -69,6 +69,25 @@ kicad_bom(
     ],
 )
 
+# The plates as bare PCBs, a cheaper alternative to cut steel.
+[(
+    kicad_fill_zones(
+        name = plate + "_filled",
+        src = plate + ".kicad_pcb",
+    ),
+    kicad_drc_test(
+        name = plate + "_drc_test",
+        src = plate + "_filled",
+    ),
+    kicad_gerbers(
+        name = plate + "_gerbers",
+        src = plate + "_filled",
+    ),
+) for plate in [
+    "mk4_plate_top",
+    "mk4_plate_bottom",
+]]
+
 pkg_tar(
     name = "mk4_pcba",
     srcs = [

@@ -2,7 +2,7 @@ name: mk4 release
 run-name: mk4 r${{ github.run_number }}
 
 # Builds and publishes the mk4 files to order (the board assembled by JLCPCB, and the plates
-# cut by SendCutSend) and the QMK config for its firmware.
+# cut by SendCutSend or made as bare PCBs) and the QMK config for its firmware.
 # Each run is the next revision, from the workflow's own run counter (which belongs to this
 # file's name: renaming the file starts it again).
 on:
@@ -37,12 +37,15 @@ jobs:
         with:
           repository: kleinpa/keyboard-toolbox
           path: keyboard-toolbox
-      - name: Check the board
-        run: bazel test "$REVISION" //mk4:mk4_drc_test
+      - name: Check the boards
+        run: |
+          bazel test "$REVISION" //mk4:mk4_drc_test \
+            //mk4:mk4_plate_top_drc_test //mk4:mk4_plate_bottom_drc_test
       - name: Build the files
         run: |
           bazel build "$REVISION" //mk4:mk4_gerbers //mk4:mk4_bom //mk4:mk4_cpl \
-            //mk4:mk4_plate_top.dxf //mk4:mk4_plate_bottom.dxf //mk4:mk4-info.json
+            //mk4:mk4_plate_top.dxf //mk4:mk4_plate_bottom.dxf \
+            //mk4:mk4_plate_top_gerbers //mk4:mk4_plate_bottom_gerbers //mk4:mk4-info.json
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,15 +53,21 @@ jobs:
         run: |
           tag=$(tr -cs 'A-Za-z0-9._\n-' _ <<< "$TITLE")  # safe in a tag and in filenames
           mkdir "$RUNNER_TEMP/files"
-          for part in gerbers.zip bom.csv cpl.csv plate_top.dxf plate_bottom.dxf; do
+          for part in gerbers.zip bom.csv cpl.csv plate_{top,bottom}.dxf \
+            plate_{top,bottom}_gerbers.zip; do
             cp "bazel-bin/mk4/mk4_$part" "$RUNNER_TEMP/files/${tag}_$part"
           done
           cp bazel-bin/mk4/mk4-info.json "$RUNNER_TEMP/files/${tag}_qmk_info.json"
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          For JLCPCB: upload the gerbers, then the BOM and CPL, and assemble the bottom side.
+          For JLCPCB: upload ${tag}_gerbers.zip, then the BOM and CPL, and assemble the bottom side.
+
+          The plates can be cut steel or bare PCBs, in any mix.
 
           For SendCutSend: the plate DXFs are in mm, one part each. Choc v1 switches clip into a
           top plate about 1.2 mm thick, such as 0.048" 304 stainless.
+
+          As PCBs: order each plate_*_gerbers.zip as its own two-layer FR-4 board, without assembly.
+          The top plate must be 1.2 mm thick, for the switches to clip in; the bottom can be 1.6 mm.
 
           To assemble: the bottom plate screws onto the 4 mm standoffs JLCPCB solders beneath the
           board, with ten M2 screws, 4 or 5 mm long. Tighten them only until snug.
