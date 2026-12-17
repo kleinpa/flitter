@@ -58,6 +58,9 @@ jobs:
           For SendCutSend: the plate DXFs are in mm, one part each. Choc v1 switches clip into a
           top plate about 1.2 mm thick, such as 0.048" 304 stainless.
 
+          To assemble: the bottom plate screws onto the 4 mm standoffs JLCPCB solders beneath the
+          board, with eight M2 screws, 4 or 5 mm long. Tighten them only until snug.
+
           For firmware: qmk_info.json is the board's QMK info.json (matrix pins and layout).
 
           Built from:
