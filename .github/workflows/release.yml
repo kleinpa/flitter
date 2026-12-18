@@ -62,28 +62,30 @@ jobs:
           # which browsers show as an image only if it is one. Transparent around the board,
           # for light or dark pages.
           rsvg-convert -w 1600 -o "$RUNNER_TEMP/files/${tag}_layout.png" bazel-bin/mk4/mk4.svg
+          dl="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          <img src="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/${tag}_layout.png" alt="The mk4 layout" width="480">
+          <img src="$dl/${tag}_layout.png" alt="The mk4 layout" width="480">
 
-          For JLCPCB: upload ${tag}_gerbers.zip, then the BOM and CPL, and assemble the bottom side.
+          ### PCB
+          - 2-layer, 1.6 mm: [\`${tag}_gerbers.zip\`]($dl/${tag}_gerbers.zip)
+          - PCBA: [\`${tag}_bom.csv\`]($dl/${tag}_bom.csv), [\`${tag}_cpl.csv\`]($dl/${tag}_cpl.csv)
 
-          The plates can be cut steel or bare PCBs, in any mix.
+          ### Top plate
+          Choc v1 switches require a 1.2 mm plate.
 
-          For SendCutSend: the plate DXFs are in mm, one part each. Choc v1 switches clip into a
-          top plate about 1.2 mm thick, such as 0.048" 304 stainless.
+          - [\`${tag}_plate_top.dxf\`]($dl/${tag}_plate_top.dxf)
+          - [\`${tag}_plate_top_gerbers.zip\`]($dl/${tag}_plate_top_gerbers.zip)
 
-          As PCBs: order each plate_*_gerbers.zip as its own two-layer FR-4 board, without assembly.
-          The top plate must be 1.2 mm thick, for the switches to clip in; the bottom can be 1.6 mm.
+          ### Bottom plate
+          - [\`${tag}_plate_bottom.dxf\`]($dl/${tag}_plate_bottom.dxf)
+          - [\`${tag}_plate_bottom_gerbers.zip\`]($dl/${tag}_plate_bottom_gerbers.zip)
 
-          To assemble: the bottom plate screws onto the 4 mm standoffs JLCPCB solders beneath the
-          board, with ten M2 screws, 4 or 5 mm long. Tighten them only until snug.
+          ### Assembly
+          - 42 Choc v1 switches, soldered, and keycaps
+          - 10 M2 × 4–5 mm screws
 
-          For firmware: qmk_info.json is the board's QMK info.json (matrix pins and layout).
-
-          Built from:
-          - kleinpa/flitter@$(git rev-parse HEAD)
-          - kleinpa/keyboard-toolbox@$(git -C ../keyboard-toolbox rev-parse HEAD)
-          - kleinpa/rules_kicad@$(git -C ../rules_kicad rev-parse HEAD)
+          ### Firmware
+          - QMK: [\`${tag}_qmk_info.json\`]($dl/${tag}_qmk_info.json)
           NOTES
           gh release create "$tag" \
             --target "$GITHUB_SHA" \
