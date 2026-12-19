@@ -58,7 +58,7 @@ def layout(revision):
         name="flitter-mk4",
         controller=Keyboard.CONTROLLER_RP2040,
         switch=SWITCH,
-        mounting_hardware=Keyboard.MOUNTING_SMT_STANDOFF_M2_4MM,
+        mounting_hardware=Keyboard.MOUNTING_SMT_STANDOFF_M2_3_5MM,
         hole_diameter=2.4,
         info_text=f"flitter-mk4 {revision}\npeterklein.dev",
     )
